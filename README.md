@@ -43,6 +43,71 @@ Results are estimates and do not guarantee that a username can be registered.
 - Saved usernames organized with collections or tags.
 - Recheck, export, and delete saved items.
 
+## Current implementation
+
+The project now has a working vertical slice:
+
+- The Next.js homepage checks usernames through the Express API, debounces input
+  by 500 ms, cancels stale requests, and shows a result, check time, and profile
+  link for every selected platform.
+- **GitHub** and **YouTube** use live, fixed public endpoints. **Instagram** and
+  **X** validate format but return **Unknown** until a permitted lookup method
+  is verified, so they never claim availability from a failed request.
+- The API validates input, applies per-IP rate limits, caches clear results for
+  120 seconds, and returns partial results when one provider fails.
+- Email/password accounts are implemented: register, login, logout, and
+  `GET /api/v1/auth/me`. Session tokens are random, stored only as SHA-256
+  hashes in MongoDB, and sent to the browser in an `HttpOnly`, `SameSite=Lax`
+  cookie. Passwords use Node's built-in `scrypt`; the Argon2id choice in the
+  low-level design is still open.
+- Saved usernames are owner-scoped and support collections, tags, cursor
+  pagination, recheck, JSON export, and delete. The recheck endpoint has its own
+  per-user rate limit. Sign-in, registration, and the `/saved` page are built
+  into the frontend, and the homepage can save a username once signed in.
+- Choosing sign-in or create-account beside a result keeps the pending username
+  and platform choices, then restores and rechecks them after authentication.
+- Public About, FAQ, and Privacy pages ship with per-page metadata and canonical
+  URLs. The app also serves `sitemap.xml` and `robots.txt`, and marks `/login`,
+  `/register`, `/saved`, and `/api/` as non-indexable.
+
+Not implemented yet: email verification, password reset, full account deletion,
+and Docker images for the frontend/API.
+
+### Run it locally
+
+1. Start MongoDB:
+
+   ```bash
+   docker compose -f infra/docker-compose.yml up -d
+   ```
+
+2. Start the API:
+
+   ```bash
+   cd backend
+   cp .env.example .env
+   npm install
+   npm run dev
+   ```
+
+   The API listens on `http://localhost:4000`; `GET /health` reports readiness.
+   `GITHUB_TOKEN` is optional and stays server-side.
+
+3. Start the frontend in another terminal:
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+   Open `http://localhost:3000`. Browser calls go to same-origin `/api/v1/*` and
+   are proxied to `API_BASE_URL` (default `http://localhost:4000`).
+
+Run backend tests and type checks from `backend/` with `npm test` and
+`npm run typecheck`. Run frontend interaction tests and lint from `frontend/`
+with `npm test` and `npm run lint`.
+
 ## Privacy and security goals
 
 - Do not save anonymous searches as search history.
