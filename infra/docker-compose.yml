@@ -1,0 +1,22 @@
+# Local MongoDB for IsItBrand development.
+# Run with: docker compose -f infra/docker-compose.yml up -d
+#
+# The API reads MONGODB_URI (default mongodb://localhost:27017/isitbrand).
+# Run frontend/backend with npm on the host for hot reload.
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: isitbrand-mongodb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongodb_data:
